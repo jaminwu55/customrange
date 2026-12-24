@@ -1486,7 +1486,7 @@
         <li>lordsonny</li>
       </ul>
     </div>
-    <p class="aboutVer">Custom Range &middot; v1.0</p>
+    <p class="aboutVer">Custom Range &middot; v1.0.1</p>
   </div>
 </div>
 
@@ -3546,7 +3546,10 @@ document.getElementById('controlsBtn').addEventListener('click', ()=>openControl
 // Remembers the menu choices (sliders, tick boxes, option buttons) in this browser and puts them back next time.
 // Uploaded art and sounds are not saved here; the preset reloads by itself.
 (function persistSettings(){
-  const KEY = 'customRange.settings.v1';
+  const KEY = 'customRange.settings.v2';   // v1 also stored untouched settings, which pinned old defaults
+  try{ localStorage.removeItem('customRange.settings.v1'); }catch(e){}
+  const defOf = i=>i.type === 'checkbox' ? i.defaultChecked : i.defaultValue;
+  let rowDefaults = {};
   const read = ()=>{ try{ return JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){ return null; } };
   const write = v=>{ try{ localStorage.setItem(KEY, JSON.stringify(v)); }catch(e){} };
   const rowEls = ()=>Array.from(menuPage.querySelectorAll('[id]')).filter(el=>el.querySelector(':scope > .optBtn'));
@@ -3554,8 +3557,8 @@ document.getElementById('controlsBtn').addEventListener('click', ()=>openControl
   let ready = false, timer = null;
   function collect(){
     const o = { v:1, rows:{}, inputs:{} };
-    rowEls().forEach(r=>{ if(r.id === 'qualityRow') return; const a = r.querySelector(':scope > .optBtn.active'); if(a) o.rows[r.id] = a.dataset.val; });   // graphics quality always starts on Medium
-    inputEls().forEach(i=>{ o.inputs[i.id] = i.type === 'checkbox' ? i.checked : i.value; });
+    rowEls().forEach(r=>{ if(r.id === 'qualityRow') return; const a = r.querySelector(':scope > .optBtn.active'); if(a && a.dataset.val !== rowDefaults[r.id]) o.rows[r.id] = a.dataset.val; });   // graphics quality always starts on Medium
+    inputEls().forEach(i=>{ const v = i.type === 'checkbox' ? i.checked : i.value; if(v !== defOf(i)) o.inputs[i.id] = v; });   // only what was changed, so new defaults still reach everyone
     return o;
   }
   const queue = ()=>{ if(!ready) return; clearTimeout(timer); timer = setTimeout(()=>write(collect()), 250); };
@@ -3567,12 +3570,13 @@ document.getElementById('controlsBtn').addEventListener('click', ()=>openControl
       const btn = Array.from(row.querySelectorAll(':scope > .optBtn')).find(b=>b.dataset.val === saved.rows[id]);
       if(btn && !btn.classList.contains('active')) btn.click();
     });
-    Object.keys(saved.inputs || {}).forEach(id=>{
-      const el = document.getElementById(id); if(!el) return;
-      const v = saved.inputs[id];
+    const inputs = saved.inputs || {};
+    inputEls().forEach(el=>{
+      // The browser may refill sliders by itself on reload, so always set the value and tell the game about it.
+      const def = defOf(el), v = (el.id in inputs) ? inputs[el.id] : def;
       if(el.type === 'checkbox'){
-        if(el.checked !== !!v){ el.checked = !!v; el.dispatchEvent(new Event('change', {bubbles:true})); }
-      } else if(el.value !== String(v)){
+        if(el.checked !== v || v !== def){ el.checked = !!v; el.dispatchEvent(new Event('change', {bubbles:true})); }
+      } else if(el.value !== String(v) || String(v) !== def){
         el.value = v;
         el.dispatchEvent(new Event('input', {bubbles:true}));
         el.dispatchEvent(new Event('change', {bubbles:true}));
@@ -3580,8 +3584,9 @@ document.getElementById('controlsBtn').addEventListener('click', ()=>openControl
     });
   }
   setTimeout(()=>{   // after the whole script has loaded
+    rowEls().forEach(r=>{ const a = r.querySelector(':scope > .optBtn.active'); if(a) rowDefaults[r.id] = a.dataset.val; });
     const saved = read();
-    if(saved && saved.v === 1){ try{ restore(saved); }catch(e){} }
+    try{ restore(saved && saved.v === 1 ? saved : {}); }catch(e){}
     ready = true;
   }, 80);
   document.getElementById('resetSettingsBtn').addEventListener('click', ()=>{
