@@ -979,8 +979,8 @@
       </div>
       <div class="sliderRow" style="margin-top:14px;" id="chargeDelayRow">
         <span style="width:110px;font-size:13px;color:var(--text-dim);">Charge Delay</span>
-        <input type="range" id="chargeDelaySlider" min="0" max="50" step="5" value="35">
-        <div class="sliderVal" id="chargeDelayVal">3.5s</div>
+        <input type="range" id="chargeDelaySlider" min="0" max="50" step="5" value="5">
+        <div class="sliderVal" id="chargeDelayVal">0.5s</div>
       </div>
       <div class="sliderRow" style="margin-top:14px;" id="chargeSizeRow">
         <span style="width:110px;font-size:13px;color:var(--text-dim);">Max Charge Size</span>
@@ -1744,7 +1744,7 @@ const state = {
   // ---- Scoped shot, charge cooldown and ammo costs ----
   scopedFireRate: 1.5,
   chargeCooldown: 4,
-  chargeDelay: 3.5,        // seconds you must hold before charging begins; a quicker tap fires a normal shot
+  chargeDelay: 0.5,        // seconds you must hold before charging begins; a quicker tap fires a normal shot
   chargeUsesAmmo: false,
   scopedAmmoCost: 2,
   maxChargeAmmoCost: 4,
